@@ -21,4 +21,5 @@ urlpatterns = [
     path('admin/', admin.site.urls),          # Django Admin Panel
     path('api/', include('core.urls')),       # All URLs from core/urls.py will be available under /api/
     path("mentors/", include("mentors.urls")),
+    path('ml/', include('ml.urls')),
 ]
