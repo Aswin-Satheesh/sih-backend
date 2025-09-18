@@ -424,3 +424,72 @@ class GetStudentsCount(APIView):
             return Response({"error": "Classroom not found."}, status=404)
         except Exception as e:
             return Response({"error": str(e)}, status=500)
+    
+
+# ml/views.py
+
+from rest_framework.views import APIView
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from .utils import predict_risk
+import pandas as pd
+import numpy as np
+import tempfile
+import os
+import zipfile
+from core.models import *
+
+# ... (keep your existing UploadExcelAndPredict class as it was before) ...
+
+class GetAverageAttendance(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        temp_files = []
+        try:
+            if 'attendance' not in request.FILES:
+                return Response({"error": "No 'attendance' file was uploaded."}, status=400)
+            
+            uploaded_file = request.FILES['attendance']
+            
+            with tempfile.NamedTemporaryFile(delete=False, suffix=".xlsx") as tmp:
+                tmp.write(uploaded_file.read())
+                temp_files.append(tmp.name)
+                tmp_path = tmp.name
+
+            try:
+                # Attempt 1: Read as a modern XLSX file
+                df = pd.read_excel(tmp_path, engine='openpyxl')
+            except zipfile.BadZipFile:
+                # Attempt 2: If the file is an older XLS format.
+                try:
+                    df = pd.read_excel(tmp_path, engine='xlrd')
+                except Exception as e:
+                    return Response({"error": f"Error reading attendance file. It appears to be an invalid Excel file format: {str(e)}"}, status=400)
+            except Exception as e:
+                return Response({"error": f"Error reading attendance file: {str(e)}"}, status=400)
+
+            # Ensure the required column is in the file
+            if "attendance_percentage" not in df.columns:
+                # Assuming the ML model expects this specific column name
+                return Response({"error": "The attendance file must contain a column named 'attendance_percentage'."}, status=400)
+                
+            # Calculate the average attendance, ignoring any NaN values
+            avg_attendance = df['attendance_percentage'].mean()
+            
+            # Format the output
+            if not pd.isna(avg_attendance):
+                avg_attendance = round(avg_attendance, 2)
+
+            return Response({
+                "avg_attendance": avg_attendance
+            })
+
+        except Exception as e:
+            return Response({"error": f"An internal error occurred: {str(e)}"}, status=500)
+        finally:
+            for f in temp_files:
+                if os.path.exists(f):
+                    os.unlink(f)
+
+# ... (keep your other views below, like PredictStudentRisk) ...
