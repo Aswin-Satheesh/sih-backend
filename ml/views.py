@@ -116,6 +116,8 @@ from core.models import *
 
 
 
+
+
 class UploadExcelAndPredict(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -428,16 +430,6 @@ class GetStudentsCount(APIView):
 
 # ml/views.py
 
-from rest_framework.views import APIView
-from rest_framework.permissions import IsAuthenticated
-from rest_framework.response import Response
-from .utils import predict_risk
-import pandas as pd
-import numpy as np
-import tempfile
-import os
-import zipfile
-from core.models import *
 
 # ... (keep your existing UploadExcelAndPredict class as it was before) ...
 
@@ -493,3 +485,68 @@ class GetAverageAttendance(APIView):
                     os.unlink(f)
 
 # ... (keep your other views below, like PredictStudentRisk) ...
+
+
+# ml/views.py
+
+# ... (all your existing imports) ...
+from rest_framework.views import APIView
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+import pandas as pd
+import numpy as np
+import tempfile
+import os
+import zipfile
+
+# ... (keep your existing UploadExcelAndPredict and GetAverageAttendance classes) ...
+
+class GetAverageMarks(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        temp_files = []
+        try:
+            if 'marks' not in request.FILES:
+                return Response({"error": "No 'marks' file was uploaded."}, status=400)
+            
+            uploaded_file = request.FILES['marks']
+            
+            with tempfile.NamedTemporaryFile(delete=False, suffix=".xlsx") as tmp:
+                tmp.write(uploaded_file.read())
+                temp_files.append(tmp.name)
+                tmp_path = tmp.name
+
+            try:
+                # Attempt 1: Read as a modern XLSX file
+                df = pd.read_excel(tmp_path, engine='openpyxl')
+            except zipfile.BadZipFile:
+                # Attempt 2: If the file is an older XLS format.
+                try:
+                    df = pd.read_excel(tmp_path, engine='xlrd')
+                except Exception as e:
+                    return Response({"error": f"Error reading marks file. It appears to be an invalid Excel file format: {str(e)}"}, status=400)
+            except Exception as e:
+                return Response({"error": f"Error reading marks file: {str(e)}"}, status=400)
+
+            # Ensure the required column is in the file. Our model expects 'test_score'.
+            if "test_score" not in df.columns:
+                return Response({"error": "The marks file must contain a column named 'test_score'."}, status=400)
+                
+            # Calculate the average marks, ignoring any NaN values
+            avg_marks = df['test_score'].mean()
+            
+            # Format the output
+            if not pd.isna(avg_marks):
+                avg_marks = round(avg_marks, 2)
+
+            return Response({
+                "avg_marks": avg_marks
+            })
+
+        except Exception as e:
+            return Response({"error": f"An internal error occurred: {str(e)}"}, status=500)
+        finally:
+            for f in temp_files:
+                if os.path.exists(f):
+                    os.unlink(f)
