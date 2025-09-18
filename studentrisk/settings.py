@@ -42,11 +42,13 @@ INSTALLED_APPS = [
     'rest_framework',
     'rest_framework.authtoken', 
     "rest_framework_simplejwt.token_blacklist",
-    "ml",
+    'corsheaders',
 ]
 
 
 MIDDLEWARE = [
+    'corsheaders.middleware.CorsMiddleware',  # put it at the top
+    'django.middleware.common.CommonMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -141,3 +143,14 @@ EMAIL_USE_TLS = True
 EMAIL_HOST_USER = 'aswinksatheesh07@gmail.com'         # your Gmail
 EMAIL_HOST_PASSWORD = 'azbikukouqwaydcx'       # Not your Gmail password ❌
 DEFAULT_FROM_EMAIL = 'youremail@gmail.com'
+
+CORS_ALLOWED_ORIGINS = [
+    "http://localhost:5173",
+]
+
+from datetime import timedelta
+
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(days=365*10),  # <— change to what you want
+    "AUTH_HEADER_TYPES": ("Bearer",),
+}

@@ -28,7 +28,7 @@ class ClassRoom(models.Model):
     students = models.ManyToManyField(Student, related_name="classrooms")
 
     def __str__(self):
-        return self.name
+        return self.classname
 
 
 class Subject(models.Model):
@@ -37,4 +37,4 @@ class Subject(models.Model):
     teacher = models.ForeignKey(Teacher, on_delete=models.CASCADE, related_name="subjects")
 
     def __str__(self):
-        return f"{self.name} ({self.classroom.name})"
+        return f"{self.name} ({self.classroom.classname})"

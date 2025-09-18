@@ -22,7 +22,7 @@ def teacher_classrooms(request):
         subjects = classroom.subjects.filter(teacher=teacher)
         data.append({
             "id": classroom.id,
-            "name": classroom.name,
+            "name": classroom.classname,
             "subjects": [s.name for s in subjects]   # ✅ also shows subjects taught
         })
 
@@ -55,6 +55,6 @@ def classroom_students(request, classroom_id):
     ]
 
     return Response({
-        "classroom": classroom.name,
+        "classroom": classroom.classname,
         "students": student_list
     })
