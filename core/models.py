@@ -94,11 +94,11 @@ class Attendance(models.Model):
         return f"{self.student} - {self.subject} on {self.date}: {self.status}"
 
 class Assignment(models.Model):
-    subject = models.ForeignKey("Subject", on_delete=models.CASCADE, related_name="assignments")
-    teacher = models.ForeignKey("Teacher", on_delete=models.CASCADE, related_name="assignments")
-    title = models.CharField(max_length=200)
+    subject = models.ForeignKey("Subject", on_delete=models.CASCADE, related_name="assignments",default=1)
+    teacher = models.ForeignKey("Teacher", on_delete=models.CASCADE, related_name="assignments",default=1)
+    title = models.CharField(max_length=200,default="Sample Assignment")
     description = models.TextField(blank=True, null=True)
-    due_date = models.DateField()
+    due_date = models.DateField(null=True, blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

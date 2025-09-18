@@ -139,19 +139,35 @@ class AssignmentViewSet(viewsets.ModelViewSet):
     queryset = Assignment.objects.all()
     serializer_class = AssignmentSerializer
 
+    def perform_create(self, serializer):
+        # Get the teacher linked to the logged-in user
+        teacher = Teacher.objects.get(user=self.request.user)
+        serializer.save(teacher=teacher)
+
+
 
 class AssignmentSubmissionViewSet(viewsets.ModelViewSet):
     authentication_classes = [IsAuthenticated]
-    permission_classes = [IsStudent]  # only students can submit
+    permission_classes = [IsStudent]
     queryset = AssignmentSubmission.objects.all()
     serializer_class = AssignmentSubmissionSerializer
+    
+    def perform_create(self, serializer):
+        student = Student.objects.get(user=self.request.user)
+        serializer.save(student=student)
 
 
 # ---- ATTENDANCE ----
 class AttendanceViewSet(viewsets.ModelViewSet):
+    authentication_classes = [IsAuthenticated]
+    permission_classes = [IsTeacher]  # only teachers can add/update
+
     queryset = Attendance.objects.all()
     serializer_class = AttendanceSerializer
-    permission_classes = [IsAuthenticatedCustom, IsTeacher]
+
+    def perform_create(self, serializer):
+        serializer.save()
+
 
 
 # ---- FEES ----

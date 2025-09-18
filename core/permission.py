@@ -23,6 +23,8 @@ class IsTeacher(permissions.BasePermission):
 class IsStudent(permissions.BasePermission):
     """Allow only Students."""
     def has_permission(self, request, view):
+        if request.method in permissions.SAFE_METHODS:
+            return True        
         try:
             return Student.objects.filter(user=request.user).exists()
         except Student.DoesNotExist:

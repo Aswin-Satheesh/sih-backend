@@ -2,12 +2,7 @@ from django.contrib import admin
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 
-from .views import (
-    api_login, api_logout,
-    forgot_password, verify_otp_and_reset,
-    MarkViewSet, AssignmentViewSet,
-    AttendanceViewSet, FeesViewSet,
-)
+from .views import *
 
 from ml.views import GetAllStudents, GetStudentsCount
 
@@ -15,6 +10,7 @@ from ml.views import GetAllStudents, GetStudentsCount
 router = DefaultRouter()
 router.register(r'marks', MarkViewSet, basename="marks")
 router.register(r'assignments', AssignmentViewSet, basename="assignments")
+router.register(r"submissions", AssignmentSubmissionViewSet, basename="submissions")
 router.register(r'attendance', AttendanceViewSet, basename="attendance")
 router.register(r'fees', FeesViewSet, basename="fees")
 

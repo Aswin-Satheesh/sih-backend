@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Mark, Assignment, Attendance, Fee, Student, Subject
+from .models import *
 
 
 class MarkSerializer(serializers.ModelSerializer):
@@ -15,7 +15,6 @@ class MarkSerializer(serializers.ModelSerializer):
 
 class AssignmentSerializer(serializers.ModelSerializer):
     subject = serializers.PrimaryKeyRelatedField(queryset=Subject.objects.all())
-    teacher = serializers.PrimaryKeyRelatedField(queryset=Teacher.objects.all())
 
     # Read-only fields for responses
     subject_name = serializers.CharField(source="subject.name", read_only=True)
@@ -25,7 +24,7 @@ class AssignmentSerializer(serializers.ModelSerializer):
         model = Assignment
         fields = [
             "id", "title", "description", "due_date",
-            "subject", "teacher",
+            "subject",
             "subject_name", "teacher_name",
             "created_at", "updated_at"
         ]
@@ -33,7 +32,6 @@ class AssignmentSerializer(serializers.ModelSerializer):
 
 class AssignmentSubmissionSerializer(serializers.ModelSerializer):
     assignment = serializers.PrimaryKeyRelatedField(queryset=Assignment.objects.all())
-    student = serializers.PrimaryKeyRelatedField(queryset=Student.objects.all())
 
     # Read-only for response
     assignment_title = serializers.CharField(source="assignment.title", read_only=True)
@@ -42,7 +40,7 @@ class AssignmentSubmissionSerializer(serializers.ModelSerializer):
     class Meta:
         model = AssignmentSubmission
         fields = [
-            "id", "assignment", "student",
+            "id", "assignment",
             "assignment_title", "student_name",
             "submitted_file", "submitted_text",
             "submitted_at", "graded", "grade"
@@ -51,10 +49,26 @@ class AssignmentSubmissionSerializer(serializers.ModelSerializer):
 
 class AttendanceSerializer(serializers.ModelSerializer):
     student = serializers.PrimaryKeyRelatedField(queryset=Student.objects.all())
+    student_name = serializers.CharField(source="student.user.username", read_only=True)
+
+    # Writable field for POST/PUT
+    subject = serializers.PrimaryKeyRelatedField(queryset=Subject.objects.all(), write_only=True)
+    # Read-only name for GET
+    subject_name = serializers.CharField(source="subject.name", read_only=True)
 
     class Meta:
         model = Attendance
-        fields = ["id", "student", "date", "status", "remarks"]
+        fields = [
+            "id",
+            "student",
+            "student_name",
+            "date",
+            "status",
+            "subject",       # writable for input
+            "subject_name",  # read-only for output
+            "created_at"
+        ]
+
 
 
 class FeesSerializer(serializers.ModelSerializer):
