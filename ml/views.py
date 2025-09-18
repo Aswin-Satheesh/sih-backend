@@ -390,3 +390,37 @@ class GetAllStudents(APIView):
 
     def get(self,request,pk):
         return Response(StudentSerializer(Student.objects.filter(classroom__id=pk),many=True).data)
+
+
+
+# your_app_name/api_views.py
+from rest_framework.views import APIView
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from core.models import ClassRoom, Student
+from django.db.models import Count
+
+# ... (all your other views, including your existing GetAllStudents) ...
+
+class GetStudentsCount(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        """
+        Returns the count of students in a specific classroom.
+        """
+        try:
+            # Check if the classroom exists to return a 404 if not found
+            classroom = ClassRoom.objects.get(pk=pk)
+            
+            # Count the students related to this classroom
+            total_students = Student.objects.filter(classroom=classroom).count()
+            
+            return Response({
+                "classroom_id": pk,
+                "total_students": total_students
+            })
+        except ClassRoom.DoesNotExist:
+            return Response({"error": "Classroom not found."}, status=404)
+        except Exception as e:
+            return Response({"error": str(e)}, status=500)

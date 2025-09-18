@@ -12,6 +12,7 @@ urlpatterns = [
     path('dashboard/',api_dashboard, name='api_dashboard'),
     path("forgot-password/", forgot_password, name="forgot-password"),
     path("verify-otp/",verify_otp_and_reset, name="verify-otp"),
-    path("students/<int:pk>/",GetAllStudents.as_view(),name="students")
+    path("students/<int:pk>/",GetAllStudents.as_view(),name="students"),
+    path("classroom/<int:pk>/students/count/", GetStudentsCount.as_view(), name="get_students_count"),
 ]
 
