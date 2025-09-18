@@ -24,7 +24,7 @@
 # admin.site.register(Subject)
 
 from django.contrib import admin
-from .models import Teacher, Student, ClassRoom, Subject
+from .models import *
 
 @admin.register(Student)
 class StudentAdmin(admin.ModelAdmin):
@@ -38,3 +38,6 @@ class TeacherAdmin(admin.ModelAdmin):
 
 admin.site.register(ClassRoom)
 admin.site.register(Subject)
+admin.site.register(User)
+admin.site.register(Fee)
+admin.site.register(Mark)

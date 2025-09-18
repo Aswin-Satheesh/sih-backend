@@ -110,7 +110,6 @@ from .serializers import *
 import tempfile
 import os
 import zipfile  # Import zipfile for specific exception handling
-from core.models import *
 
 
 
