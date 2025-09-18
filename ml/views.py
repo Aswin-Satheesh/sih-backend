@@ -106,9 +106,11 @@ from rest_framework.response import Response
 from .utils import predict_risk
 import pandas as pd
 import numpy as np
+from .serializers import *
 import tempfile
 import os
 import zipfile  # Import zipfile for specific exception handling
+from core.models import *
 
 
 
@@ -382,3 +384,9 @@ class UploadExcelAndPredict(APIView):
             for f in temp_files:
                 if os.path.exists(f):
                     os.unlink(f)
+
+class GetAllStudents(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self,request,pk):
+        return Response(StudentSerializer(Student.objects.filter(classroom__id=pk),many=True).data)

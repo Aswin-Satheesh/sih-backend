@@ -120,4 +120,4 @@ def api_dashboard(request):
         "email": user.email,
         "role": role
     })
-
+    

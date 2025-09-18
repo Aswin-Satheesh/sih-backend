@@ -13,22 +13,28 @@ class Teacher(models.Model):
         return "Unassigned Teacher"
 
 
+
+
+
+
+
+class ClassRoom(models.Model):
+    classname = models.CharField(max_length=50)  # Example: "CSE-A"
+
+    def __str__(self):
+        return self.classname
+
+
 class Student(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, null=True, blank=True)
     roll_number = models.CharField(max_length=20, blank=True, null=True)
+    classroom = models.ForeignKey(ClassRoom,on_delete=models.CASCADE,null=True,blank=True)
+
 
     def __str__(self):
         if self.user:
             return f"Student: {self.user.get_full_name()} ({self.roll_number})"
         return "Unassigned Student"
-
-
-class ClassRoom(models.Model):
-    classname = models.CharField(max_length=50)  # Example: "CSE-A"
-    students = models.ManyToManyField(Student, related_name="classrooms")
-
-    def __str__(self):
-        return self.classname
 
 
 class Subject(models.Model):
