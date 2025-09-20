@@ -2,12 +2,17 @@ from rest_framework import permissions
 from .models import Subject, Student, Teacher, Assignment, Mark
 
 
+# class IsAuthenticatedCustom(permissions.BasePermission):
+#     """Allow only logged-in users."""
+#     def has_permission(self, request, view):
+#         if request.user:
+#             return True
+#         return False
+
 class IsAuthenticatedCustom(permissions.BasePermission):
-    """Allow only logged-in users."""
     def has_permission(self, request, view):
-        if request.user:
-            return True
-        return False
+        return request.user and request.user.is_authenticated
+
 
 class IsTeacher(permissions.BasePermission):
     """Allow only Teachers."""

@@ -101,7 +101,7 @@
 
 # ml/views.py
 from rest_framework.views import APIView
-from rest_framework.permissions import IsAuthenticated
+from core.authentication import IsAuthenticated
 from rest_framework.response import Response
 from .utils import predict_risk
 import pandas as pd
@@ -118,7 +118,7 @@ import zipfile  # Import zipfile for specific exception handling
 
 
 class UploadExcelAndPredict(APIView):
-    permission_classes = [IsAuthenticated]
+    authentication_classes = [IsAuthenticated]
 
     def post(self, request):
         temp_files = []
@@ -232,7 +232,7 @@ class UploadExcelAndPredict(APIView):
 # ... (keep your existing UploadExcelAndPredict class above) ...
 
 class PredictStudentRisk(APIView):
-    permission_classes = [IsAuthenticated]
+    authentication_classes = [IsAuthenticated]
 
     def post(self, request):
         try:
@@ -282,7 +282,7 @@ class PredictStudentRisk(APIView):
 
 
 class UploadExcelAndPredict(APIView):
-    permission_classes = [IsAuthenticated]
+    authentication_classes = [IsAuthenticated]
 
     # The 'risk_level' parameter is now passed directly from the URL.
     # We give it a default value of None so the URL without a risk level also works.
@@ -341,14 +341,40 @@ class UploadExcelAndPredict(APIView):
             if not dataframes:
                 return Response({"error": "No valid Excel files uploaded. Please upload at least one of: attendance, marks, assignments, fees."}, status=400)
 
-            first_key = next(iter(dataframes))
-            merged_df = dataframes[first_key].copy()
-            
-            for key, df in dataframes.items():
-                if key != first_key:
-                    merged_df = pd.merge(merged_df, df, on="student_id", how="outer", suffixes=(None, f'_{key}'))
+            # Normalize student_id (trim whitespace) and prepare each dataframe to have a single
+            # column with the model's expected feature name. Then concat on student_id index so
+            # we keep columns aligned without accidental suffixing/duplication issues.
+            for k in list(dataframes.keys()):
+                df = dataframes[k]
+                # ensure student_id is a stripped string
+                df['student_id'] = df['student_id'].astype(str).str.strip()
+                dataframes[k] = df
 
-            merged_df = merged_df.loc[:, ~merged_df.columns.duplicated()]
+            # Build list of Series/DataFrames indexed by student_id with only the feature column
+            concat_parts = []
+            for key, df in dataframes.items():
+                feature_col = column_mapping[key]
+                # ensure the feature column exists (it should after rename step above)
+                if feature_col not in df.columns:
+                    # defensive: try to find any non-student_id column and rename
+                    others = [c for c in df.columns if c != 'student_id']
+                    if others:
+                        df = df.rename(columns={others[0]: feature_col})
+                part = df.set_index('student_id')[[feature_col]]
+                concat_parts.append(part)
+
+            if concat_parts:
+                merged_df = pd.concat(concat_parts, axis=1, sort=False)
+                merged_df.reset_index(inplace=True)
+            else:
+                merged_df = pd.DataFrame(columns=['student_id'] + list(column_mapping.values()))
+
+            # Debug: show merged dataframe head to catch NaN issues early
+            print("Merged dataframe for prediction:")
+            try:
+                print(merged_df.head().to_dict(orient='records'))
+            except Exception:
+                print(merged_df.head())
 
             results = []
             if merged_df.empty:
@@ -387,7 +413,7 @@ class UploadExcelAndPredict(APIView):
                     os.unlink(f)
 
 class GetAllStudents(APIView):
-    permission_classes = [IsAuthenticated]
+    authentication_classes = [IsAuthenticated]
 
     def get(self,request,pk):
         return Response(StudentSerializer(Student.objects.filter(classroom__id=pk),many=True).data)
@@ -396,7 +422,7 @@ class GetAllStudents(APIView):
 
 # your_app_name/api_views.py
 from rest_framework.views import APIView
-from rest_framework.permissions import IsAuthenticated
+from core.authentication import IsAuthenticated
 from rest_framework.response import Response
 from core.models import ClassRoom, Student
 from django.db.models import Count
@@ -404,7 +430,7 @@ from django.db.models import Count
 # ... (all your other views, including your existing GetAllStudents) ...
 
 class GetStudentsCount(APIView):
-    permission_classes = [IsAuthenticated]
+    authentication_classes = [IsAuthenticated]
 
     def get(self, request, pk):
         """
@@ -433,7 +459,7 @@ class GetStudentsCount(APIView):
 # ... (keep your existing UploadExcelAndPredict class as it was before) ...
 
 class GetAverageAttendance(APIView):
-    permission_classes = [IsAuthenticated]
+    authentication_classes = [IsAuthenticated]
 
     def post(self, request):
         temp_files = []
@@ -501,7 +527,7 @@ import zipfile
 # ... (keep your existing UploadExcelAndPredict and GetAverageAttendance classes) ...
 
 class GetAverageMarks(APIView):
-    permission_classes = [IsAuthenticated]
+    authentication_classes = [IsAuthenticated]
 
     def post(self, request):
         temp_files = []

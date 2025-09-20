@@ -1,5 +1,5 @@
 import random, string
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view, permission_classes,authentication_classes
 from rest_framework.response import Response
 from django.core.mail import send_mail
 from .models import User
@@ -53,7 +53,7 @@ def api_login(request):
 
 
 @api_view(["POST"])
-@permission_classes([IsAuthenticated])
+@authentication_classes([IsAuthenticated])
 def api_logout(request):
     """
     Since tokens are stateless JWTs, logout = client just deletes token.
@@ -165,9 +165,23 @@ class AttendanceViewSet(viewsets.ModelViewSet):
     queryset = Attendance.objects.all()
     serializer_class = AttendanceSerializer
 
-    def perform_create(self, serializer):
-        serializer.save()
+    def get_queryset(self):
+        user = self.request.user
 
+        # If the user is a Student → show only their attendance
+        if hasattr(user, "student"):
+            return Attendance.objects.filter(student=user.student)
+
+        # If the user is a Teacher → show only attendance for their subjects
+        if hasattr(user, "teacher"):
+            return Attendance.objects.filter(subject__teacher=user.teacher)
+
+        # Default (fallback) → no records
+        return Attendance.objects.none()
+
+    def perform_create(self, serializer):
+        # Creation remains unaffected
+        serializer.save()
 
 
 # ---- FEES ----
